@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>警考刷题 · 基本级</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="警考刷题">
+<meta name="theme-color" content="#163E70">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css?v=5">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button class="icon-btn" id="back" aria-label="返回">‹</button>
+    <div id="title">警考刷题</div>
+    <button class="icon-btn" id="act" aria-label="操作"></button>
+  </header>
+  <main id="screen"></main>
+  <nav id="tabbar">
+    <button data-tab="home" class="tab on"><span class="ico">▤</span>学习</button>
+    <button data-tab="practice" class="tab"><span class="ico">✎</span>刷题</button>
+    <button data-tab="wrong" class="tab"><span class="ico">✕</span>错题</button>
+    <button data-tab="me" class="tab"><span class="ico">☺</span>我的</button>
+  </nav>
+</div>
+<script src="data/bank.js?v=5"></script>
+<script src="app.js?v=5"></script>
+</body>
+</html>
