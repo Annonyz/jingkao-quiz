@@ -1,5 +1,5 @@
-const CACHE = 'jfz-v4';
-const ASSETS = ['./', './index.html', './app.css', './app.js', './data/bank.js', './manifest.webmanifest',
+const CACHE = 'jfz-v5';
+const ASSETS = ['./', './index.html', './app.css', './app.js', './data/bank.js', './data/papers.js', './manifest.webmanifest',
                 './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

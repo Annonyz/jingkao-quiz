@@ -4,13 +4,15 @@
   var BANK = window.BANK;
   var QS = BANK.questions, CATS = BANK.cats;
   var BYID = {}; QS.forEach(function (q) { BYID[q.id] = q; });
+  var PAPERS = window.PAPERS || [];
+  var PAPER_BYID = {}; PAPERS.forEach(function (p) { PAPER_BYID[p.id] = p; });
   var LSKEY = 'jfz_state_v1';
 
   /* ---------- 状态 ---------- */
   var VIEWS = {};
   var S = load();
   function load() {
-    var d = { rec: {}, wrong: {}, fav: {}, daily: {}, goal: 30, fs: 1, theme: 'auto' };
+    var d = { rec: {}, wrong: {}, fav: {}, daily: {}, goal: 30, fs: 1, theme: 'auto', papers: {} };
     try {
       var raw = localStorage.getItem(LSKEY);
       if (raw) { var o = JSON.parse(raw); for (var k in d) if (o[k] !== undefined) d[k] = o[k]; }
@@ -141,6 +143,7 @@
     h += '</div>';
 
     h += '<div class="card">' +
+      '<button class="list-btn" data-go="papers"><span class="lb-i">📜</span><span class="lb-t">历年真题</span><span class="lb-r">按年份整卷模考</span><span class="arw">›</span></button>' +
       '<button class="list-btn" data-go="fav"><span class="lb-i">★</span><span class="lb-t">我的收藏</span><span class="lb-r">' + Object.keys(S.fav).length + ' 题</span><span class="arw">›</span></button>' +
       '<button class="list-btn" data-go="stats"><span class="lb-i">◷</span><span class="lb-t">学习统计</span><span class="lb-r">正确率 / 每日趋势</span><span class="arw">›</span></button>' +
       '<button class="list-btn" data-go="me"><span class="lb-i">⚙</span><span class="lb-t">设置</span><span class="lb-r">字号 / 主题 / 数据</span><span class="arw">›</span></button>' +
@@ -167,6 +170,7 @@
       '<button class="list-btn" data-quick="wrong"><span class="lb-i">4</span><span class="lb-t">错题重做</span><span class="lb-r">' + Object.keys(S.wrong).length + ' 题</span><span class="arw">›</span></button>' +
       '<button class="list-btn" data-quick="fav"><span class="lb-i">5</span><span class="lb-t">收藏练习</span><span class="lb-r">' + Object.keys(S.fav).length + ' 题</span><span class="arw">›</span></button>' +
       '<button class="list-btn" data-quick="exam"><span class="lb-i">6</span><span class="lb-t">模拟考试</span><span class="lb-r">定时定题·交卷判分</span><span class="arw">›</span></button>' +
+      '<button class="list-btn" data-go="papers"><span class="lb-i">7</span><span class="lb-t">历年真题</span><span class="lb-r">按年份整卷模考</span><span class="arw">›</span></button>' +
       '</div>';
     h += '<div class="card"><div class="card-h"><h3>按题型练</h3></div>' +
       '<div class="seg"><button data-type="D">单选题 ' + QS.filter(function (q) { return q.type === 'D'; }).length + '</button>' +
@@ -464,6 +468,40 @@
     return out;
   }
 
+  /* ================= 历年真题（结构仿真卷） ================= */
+  VIEWS.papers = function () {
+    setTop('历年真题');
+    var h = '<div class="card"><div class="card-h"><h3>按年份整卷模考</h3><span class="muted">' + PAPERS.length + ' 卷</span></div>';
+    if (!PAPERS.length) h += '<div class="muted">暂无试卷数据</div>';
+    PAPERS.forEach(function (p) {
+      var st = S.papers[p.id] || { n: 0, best: 0, last: 0 };
+      var stat = st.n ? ('已考 ' + st.n + ' 次 · 最高 ' + st.best + ' 分') : '未考过';
+      h += '<button class="list-btn" data-paper="' + p.id + '"><span class="lb-i">' + p.year + '</span>' +
+        '<span class="lb-t">' + p.title + '<span class="pill">' + p.desc + '</span></span>' +
+        '<span class="lb-r">' + stat + '</span><span class="arw">›</span></button>';
+    });
+    h += '</div>';
+    h += '<div class="card"><div class="card-h"><h3>说明</h3></div><div class="muted">' +
+      '公安执法资格考试为内部命题，官方历年真题<b>从未公开发布</b>，网上流传的多为题库与模拟卷，' +
+      '公开可核验的原卷（完整题目 + 答案 + 解析）几乎不存在。<br><br>' +
+      '因此本模块提供的是<b>真题结构仿真卷</b>：严格按该考试公开的卷面结构组卷——' +
+      '120 题 / 100 分制 / 60 分及格 / 120 分钟 / 单选 50 + 多选 20 + 判断 50，' +
+      '10 个知识点专项均衡分布，题目从本机题库按年份确定性抽取。<br><br>' +
+      '用途是<b>全真节奏训练 + 查漏补缺</b>，不等同于官方真题原卷。<br><br>' +
+      '若你拿到真题 PDF（购买或下载的电子卷），发给我即可逐题录入为真正的历年真题卷，与仿真卷并存。</div></div>';
+    return h;
+  };
+
+  function startPaper(pid) {
+    var p = null;
+    PAPERS.forEach(function (x) { if (x.id === pid) p = x; });
+    if (!p) { toast('试卷不存在'); return; }
+    session = {
+      mode: 'exam', list: p.qids.slice(), i: 0, title: p.title, res: {}, picks: {},
+      t0: Date.now(), deadline: Date.now() + p.minutes * 60000, warned: false, paperId: p.id
+    };
+    go('exam');
+  };
   VIEWS.examSetup = function () {
     setTop('模拟考试');
     var h = '<div class="card"><div class="card-h"><h3>选择试卷</h3></div><div class="seg">';
@@ -509,7 +547,7 @@
     if (!session || session.mode !== 'exam') { go('home'); return ''; }
     var q = BYID[session.list[session.i]];
     var pick = session.picks[q.id] || '';
-    setTop('模拟考试', { action: { icon: '⊞', fn: function () { go('examCards'); } } });
+    setTop(session.title || '模拟考试', { action: { icon: '⊞', fn: function () { go('examCards'); } } });
     var left = Math.max(0, session.deadline - Date.now());
     var h = '<div class="exam-bar"><span>剩余 <b id="exam-timer">' + fmtClock(left) + '</b></span>' +
       '<span class="eb-n">' + (session.i + 1) + '/' + session.list.length + '</span>' +
@@ -578,6 +616,15 @@
     session.byType = byType;
     session.dur = dur;
     session.answered = done;
+    session.score = ids.length ? Math.round(right / ids.length * 100) : 0;
+    if (session.paperId) {
+      var ps = S.papers[session.paperId] || { n: 0, best: 0, last: 0 };
+      ps.n++;
+      ps.last = session.score;
+      if (session.score > ps.best) ps.best = session.score;
+      ps.lastAt = Date.now();
+      S.papers[session.paperId] = ps;
+    }
     save();
     go('examResult');
     if (auto) toast('考试时间到，已自动交卷');
@@ -589,11 +636,11 @@
     ids.forEach(function (id) { var st = session.res[id]; if (st && st.pick) done++; if (st && st.correct) right++; });
     var score = ids.length ? Math.round(right / ids.length * 100) : 0;
     var pass = score >= 60;
-    setTop('成绩报告', { noBack: true });
+    setTop(session.title || '成绩报告', { noBack: true });
     var h = '<div class="card" style="text-align:center;padding:22px">' +
       '<div style="font-size:3rem;font-weight:800;color:' + (pass ? 'var(--ok)' : 'var(--bad)') + '">' + score +
       '<span style="font-size:1rem">/100</span></div>' +
-      '<div class="muted">' + (pass ? '本次模拟考试合格' : '本次模拟考试未达 60 分') + ' · 用时 ' + fmtTime(session.dur) + '</div>' +
+      '<div class="muted">' + (pass ? '本次考试合格' : '本次考试未达 60 分') + ' · 用时 ' + fmtTime(session.dur) + '</div>' +
       '<div class="stat-grid" style="margin-top:16px">' +
       '<div class="stat" style="box-shadow:none;background:var(--bg)"><b>' + done + '</b><span>已作答</span></div>' +
       '<div class="stat" style="box-shadow:none;background:var(--bg)"><b>' + right + '</b><span>答对</span></div>' +
@@ -616,6 +663,12 @@
         esc(q.stem.slice(0, 40)) + '…</span><span class="lb-r">正确答案 ' + q.answer + '</span></button>';
     });
     h += '</div>';
+    if (session.paperId) {
+      var pp = null; PAPERS.forEach(function (x) { if (x.id === session.paperId) pp = x; });
+      var pst = S.papers[session.paperId] || { n: 0, best: 0 };
+      h += '<div class="card"><div class="card-h"><h3>' + (pp ? pp.title : '历年真题') + '</h3><span class="muted">已考 ' + pst.n + ' 次</span></div>' +
+        '<div class="muted">本卷历史最高分 <b style="color:var(--blue-2)">' + pst.best + '</b> 分 · 本次 ' + score + ' 分</div></div>';
+    }
     h += '<div class="q-actions"><button class="btn ghost" data-exam-again>再考一次</button>' +
       '<button class="btn primary" data-home>回到首页</button></div>';
     return h;
@@ -701,6 +754,9 @@
           startSession(ids, '收藏练习');
         } else if (k === 'exam') go('examSetup');
       };
+    });
+    $$('[data-paper]', root).forEach(function (b) {
+      b.onclick = function () { startPaper(b.getAttribute('data-paper')); };
     });
     $$('[data-cat]', root).forEach(function (b) {
       b.onclick = function () {
@@ -818,7 +874,11 @@
       b.onclick = function () { if (session) { session.i = parseInt(b.getAttribute('data-ejump'), 10); go('exam'); } };
     });
     $$('[data-exam-submit]', root).forEach(function (b) { b.onclick = function () { submitExam(); }; });
-    var ea = $('[data-exam-again]', root); if (ea) ea.onclick = function () { startExam(); };
+    var ea = $('[data-exam-again]', root);
+    if (ea) ea.onclick = function () {
+      if (session && session.paperId) startPaper(session.paperId);
+      else startExam();
+    };
     /* --- 打卡日历 --- */
     $$('[data-cal]', root).forEach(function (b) {
       b.onclick = function () {
